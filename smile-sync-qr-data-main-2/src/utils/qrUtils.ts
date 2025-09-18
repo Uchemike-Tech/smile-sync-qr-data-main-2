@@ -28,16 +28,64 @@ export const decodeQRData = async (qrString: string): Promise<PatientData> => {
   try {
     console.log("Attempting to decode QR data:", qrString);
     
-    // Check if it's just a patient ID (compact mode)
-    if (qrString.length < 50 && !qrString.includes('{') && !qrString.includes('"')) {
-      console.log("Detected compact mode QR code (patient ID only):", qrString);
+    // Check if it's a compact barcode format (pipe-separated) - legacy support
+    if (qrString.includes('|') && !qrString.includes('{') && !qrString.includes('"')) {
+      console.log("Detected legacy compact barcode format:", qrString);
+      
+      const parts = qrString.split('|');
+      if (parts.length >= 4) {
+        const [id, firstName, lastName, phone] = parts;
+        
+        // Try to get full patient data from database first
+        const patient = await getPatientById(id.trim());
+        if (patient) {
+          console.log("Successfully retrieved patient from legacy compact barcode:", patient);
+          return patient;
+        }
+        
+        // If not found in database, create minimal patient object
+        const minimalPatient: PatientData = {
+          id: id.trim(),
+          fullName: `${firstName} ${lastName}`,
+          firstName: firstName,
+          lastName: lastName,
+          phone: phone,
+          email: '',
+          dateOfBirth: '',
+          gender: '',
+          contactOrder: '',
+          address: '',
+          passportImageUrl: '',
+          emergencyContact: '',
+          emergencyContactName: '',
+          emergencyPhone: '',
+          medicalInformation: '',
+          medicalHistory: '',
+          allergies: '',
+          insurance: '',
+          dentalTechnologistName: '',
+          dentalTechnologistPosition: '',
+          dentalTechnologistContact: '',
+          hospitalClinicName: '',
+          createdAt: new Date().toISOString(),
+          lastVisit: new Date().toISOString()
+        };
+        
+        console.log("Created minimal patient from legacy compact barcode:", minimalPatient);
+        return minimalPatient;
+      }
+    }
+    
+    // Check if it's just a patient ID (ultra-compact mode - new format)
+    if (qrString.length < 50 && !qrString.includes('{') && !qrString.includes('"') && !qrString.includes('|')) {
+      console.log("Detected ultra-compact barcode (patient ID only):", qrString);
       
       const patient = await getPatientById(qrString.trim());
       if (!patient) {
         throw new Error(`Patient not found with ID: ${qrString}`);
       }
       
-      console.log("Successfully retrieved patient from compact QR:", patient);
+      console.log("Successfully retrieved patient from ultra-compact barcode:", patient);
       return patient;
     }
     

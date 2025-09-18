@@ -92,34 +92,18 @@ const QRGenerator = ({ codeType: propCodeType }: QRGeneratorProps) => {
   const generateBarcode = async (patient: PatientData): Promise<string> => {
     const canvas = document.createElement('canvas');
     
-    // Create compact patient data for barcode
-    const minimalData = {
-      id: patient.id,
-      fn: patient.firstName,
-      ln: patient.lastName,
-      ph: patient.phone,
-      em: patient.email || '',
-      dob: patient.dateOfBirth || '',
-      gen: patient.gender || '',
-      med: patient.medicalInformation || '',
-      all: patient.allergies || '',
-      emer: patient.emergencyContactName || '',
-      emerPh: patient.emergencyPhone || ''
-    };
-    
-    const barcodeString = JSON.stringify({
-      type: 'patient',
-      data: minimalData
-    });
+    // Use only patient ID for ultra-short barcode
+    const barcodeString = patient.id;
     
     JsBarcode(canvas, barcodeString, {
       format: "CODE128",
-      width: 2,
-      height: 100,
+      width: 1, // Even thinner lines for maximum compactness
+      height: 60, // Even shorter height
       displayValue: false,
       background: "#ffffff",
       lineColor: "#000000",
-      margin: 10
+      margin: 3, // Minimal margin
+      fontSize: 0 // No text display
     });
     
     return canvas.toDataURL();
@@ -226,7 +210,7 @@ const QRGenerator = ({ codeType: propCodeType }: QRGeneratorProps) => {
                 <Button 
                   onClick={handleGenerateCode} 
                   disabled={loading}
-                  className="w-full mt-4"
+                  className="w-full mt-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg font-semibold"
                 >
                   {loading ? "⏳ Generating..." : `🎯 Generate ${codeType === 'qr' ? 'QR Code' : 'Barcode'}`}
                 </Button>
@@ -260,11 +244,11 @@ const QRGenerator = ({ codeType: propCodeType }: QRGeneratorProps) => {
               <img 
                 src={qrCodeDataURL || barcodeDataURL} 
                 alt={`Generated ${codeType === 'qr' ? 'QR Code' : 'Barcode'}`} 
-                className="max-w-full h-auto"
+                className="max-w-full h-auto max-h-64 md:max-h-80"
               />
             </div>
-            <div className="flex gap-2">
-              <Button onClick={handleDownloadCode} className="flex-1">
+            <div className="flex flex-col md:flex-row gap-2">
+              <Button onClick={handleDownloadCode} className="flex-1 h-11 md:h-10 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg font-semibold">
                 📥 Download {codeType === 'qr' ? 'QR Code' : 'Barcode'}
               </Button>
               <Button 
@@ -273,7 +257,7 @@ const QRGenerator = ({ codeType: propCodeType }: QRGeneratorProps) => {
                   setBarcodeDataURL("");
                 }} 
                 variant="outline" 
-                className="flex-1"
+                className="flex-1 h-11 md:h-10 border-emerald-200 text-emerald-700 hover:bg-emerald-50 font-semibold"
               >
                 🔄 Generate Another
               </Button>

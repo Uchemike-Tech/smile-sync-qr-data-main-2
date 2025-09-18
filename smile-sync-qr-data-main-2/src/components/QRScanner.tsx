@@ -212,28 +212,32 @@ const QRScanner = ({ codeType = "both" }: QRScannerProps) => {
     if (!webcamRef.current || !isScanning || !cameraReady) return;
 
     try {
-      // Use smaller image for faster processing
+      // Use optimized image size for faster processing
       const imageSrc = webcamRef.current.getScreenshot({
-        width: 640,
-        height: 480
+        width: 480,
+        height: 360,
+        imageSmoothing: false
       });
       
       if (!imageSrc) return;
 
       const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext('2d', { alpha: false });
       const img = new Image();
 
       img.onload = () => {
         try {
-          canvas.width = img.width;
-          canvas.height = img.height;
+          // Optimize canvas size for faster processing
+          canvas.width = 320;
+          canvas.height = 240;
           
           if (ctx) {
-            ctx.drawImage(img, 0, 0);
+            // Use faster image rendering
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
             
-            // Try QR code detection first (if enabled)
+            // Try QR code detection first (if enabled) with optimized settings
             if (codeType === "qr" || codeType === "both") {
               const qrCode = enhancedQRDetection(imageData);
               if (qrCode && qrCode.data) {
@@ -267,8 +271,8 @@ const QRScanner = ({ codeType = "both" }: QRScannerProps) => {
     setScannedPatient(null);
     setPatientExists(false);
     
-    // Faster scanning interval for better responsiveness
-    scanIntervalRef.current = setInterval(captureAndScan, 500);
+    // Optimized scanning interval for better responsiveness
+    scanIntervalRef.current = setInterval(captureAndScan, 300);
   };
 
   const stopScanning = () => {
@@ -325,15 +329,14 @@ const QRScanner = ({ codeType = "both" }: QRScannerProps) => {
                     <Button 
                       onClick={startScanning} 
                       disabled={!cameraReady}
-                      className="w-full max-w-md bg-green-600 hover:bg-green-700"
+                      className="w-full max-w-md bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg h-12 md:h-11 text-sm md:text-base font-semibold"
                     >
                       🔍 Start {codeType === "qr" ? "QR" : codeType === "barcode" ? "Barcode" : "QR/Barcode"} Scan
                     </Button>
                   ) : (
                     <Button 
                       onClick={stopScanning} 
-                      variant="destructive"
-                      className="w-full max-w-md"
+                      className="w-full max-w-md bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white shadow-lg h-12 md:h-11 text-sm md:text-base font-semibold"
                     >
                       ⏹️ Stop Scanning
                     </Button>
@@ -347,21 +350,21 @@ const QRScanner = ({ codeType = "both" }: QRScannerProps) => {
                         ref={webcamRef}
                         videoConstraints={{
                           facingMode: facingMode,
-                          width: { ideal: 1024 },
-                          height: { ideal: 768 }
+                          width: { ideal: 640, max: 1024 },
+                          height: { ideal: 480, max: 768 }
                         }}
-                        className="rounded-lg max-w-full h-64 object-cover"
+                        className="rounded-lg max-w-full h-48 md:h-64 object-cover"
                         onUserMedia={handleCameraReady}
                         onUserMediaError={handleCameraError}
                       />
                       
                       {/* Scanning overlay */}
-                      <div className="absolute inset-0 border-2 border-blue-500 rounded-lg pointer-events-none">
-                        <div className="absolute top-2 left-2 w-6 h-6 border-t-4 border-l-4 border-blue-500"></div>
-                        <div className="absolute top-2 right-2 w-6 h-6 border-t-4 border-r-4 border-blue-500"></div>
-                        <div className="absolute bottom-2 left-2 w-6 h-6 border-b-4 border-l-4 border-blue-500"></div>
-                        <div className="absolute bottom-2 right-2 w-6 h-6 border-b-4 border-r-4 border-blue-500"></div>
-                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-32 h-0.5 bg-red-500 animate-pulse"></div>
+                      <div className="absolute inset-0 border-2 border-emerald-500 rounded-lg pointer-events-none">
+                        <div className="absolute top-2 left-2 w-6 h-6 border-t-4 border-l-4 border-emerald-500"></div>
+                        <div className="absolute top-2 right-2 w-6 h-6 border-t-4 border-r-4 border-emerald-500"></div>
+                        <div className="absolute bottom-2 left-2 w-6 h-6 border-b-4 border-l-4 border-emerald-500"></div>
+                        <div className="absolute bottom-2 right-2 w-6 h-6 border-b-4 border-r-4 border-emerald-500"></div>
+                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-32 h-0.5 bg-gradient-to-r from-emerald-500 to-teal-500 animate-pulse"></div>
                       </div>
                       
                       <div className="absolute top-2 left-1/2 transform -translate-x-1/2 flex items-center gap-2">
@@ -369,14 +372,14 @@ const QRScanner = ({ codeType = "both" }: QRScannerProps) => {
                           onClick={switchCamera}
                           variant="outline"
                           size="sm"
-                          className="bg-white/90 hover:bg-white"
+                          className="bg-white/90 hover:bg-white border-emerald-200 text-emerald-700"
                         >
                           <SwitchCamera className="h-4 w-4 mr-1" />
                           {facingMode === "environment" ? "Back" : "Front"}
                         </Button>
                         
-                        <div className={`px-2 py-1 rounded text-xs font-medium ${
-                          cameraReady ? 'bg-green-500 text-white' : 'bg-yellow-500 text-white'
+                        <div className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          cameraReady ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'
                         }`}>
                           {cameraReady ? '📷 Ready' : '📷 Loading...'}
                         </div>
@@ -384,13 +387,13 @@ const QRScanner = ({ codeType = "both" }: QRScannerProps) => {
                     </div>
                     
                     <div className="text-center space-y-2">
-                      <p className="text-sm text-gray-600">
+                      <p className="text-sm text-emerald-700 font-medium">
                         {cameraReady 
                           ? "📱 Hold steady and center the QR code or barcode in the frame" 
                           : "⏳ Waiting for camera to load..."
                         }
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full inline-block">
                         Supports QR codes and barcodes (CODE128, EAN, CODE39)
                       </p>
                     </div>
@@ -417,36 +420,36 @@ const QRScanner = ({ codeType = "both" }: QRScannerProps) => {
       </Tabs>
 
       {scannedPatient && (
-        <Card className="border-green-200 bg-green-50">
+        <Card className="border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 shadow-xl">
           <CardContent className="pt-4">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-green-800 flex items-center">
+                <h3 className="text-lg font-semibold text-emerald-800 flex items-center">
                   <User className="h-5 w-5 mr-2" />
                   Patient Details
                 </h3>
                 <div className="flex items-center gap-2">
-                  <Badge className="bg-green-600 animate-pulse">
+                  <Badge className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white animate-pulse shadow-lg">
                     🎉 Successfully Scanned
                   </Badge>
-                  <Badge className={patientExists ? "bg-blue-600" : "bg-orange-600"}>
+                  <Badge className={patientExists ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white" : "bg-gradient-to-r from-amber-500 to-orange-500 text-white"}>
                     {patientExists ? "📁 In Database" : "📋 New Patient"}
                   </Badge>
                 </div>
               </div>
 
               {!patientExists && (
-                <div className="p-3 bg-orange-100 border border-orange-300 rounded-lg">
+                <div className="p-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-medium text-orange-800 mb-1">📋 New Patient Record</p>
-                      <p className="text-sm text-orange-700">This patient is not in your database. Save to add them.</p>
+                      <p className="text-sm font-medium text-amber-800 mb-1">📋 New Patient Record</p>
+                      <p className="text-sm text-amber-700">This patient is not in your database. Save to add them.</p>
                     </div>
                     <Button
                       onClick={handleSavePatient}
                       disabled={isSaving}
                       size="sm"
-                      className="bg-orange-600 hover:bg-orange-700 text-white ml-4"
+                      className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white ml-4 shadow-lg"
                     >
                       <UserPlus className="h-4 w-4 mr-1" />
                       {isSaving ? "Saving..." : "Save Patient"}
@@ -455,7 +458,7 @@ const QRScanner = ({ codeType = "both" }: QRScannerProps) => {
                 </div>
               )}
               
-              <div className="bg-white p-4 rounded-lg border border-green-200">
+              <div className="bg-white/80 backdrop-blur-sm p-4 rounded-xl border border-emerald-200 shadow-lg">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-3">
                     <div className="flex items-center space-x-2">

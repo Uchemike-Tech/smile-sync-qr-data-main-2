@@ -393,13 +393,13 @@ const PatientForm = () => {
             lastVisit: ""
           })}
           size={isMobile ? "sm" : "default"}
-          className="h-10 md:h-11"
+          className="h-10 md:h-11 border-emerald-200 text-emerald-700 hover:bg-emerald-50 font-semibold"
         >
           Clear Form
         </Button>
         <Button 
           type="submit" 
-          className="bg-blue-600 hover:bg-blue-700 h-10 md:h-11"
+          className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg h-10 md:h-11 font-semibold"
           disabled={isSubmitting}
           size={isMobile ? "sm" : "default"}
         >
